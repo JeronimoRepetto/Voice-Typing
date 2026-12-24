@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from voice_typing.core.bindings import (
@@ -18,7 +20,15 @@ from voice_typing.core.bindings import (
     validate_ptt_key,
 )
 from voice_typing.core.config import Config
-from voice_typing.core.keys import Combo
+from voice_typing.core.keys import Combo, default_ptt_key
+
+PLATFORM_PTT = default_ptt_key(sys.platform)
+
+
+@pytest.fixture(autouse=True)
+def _pc_label_style(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Label assertions here use PC names; macOS-style labels are tested with style=\"macos\"."""
+    monkeypatch.setattr("voice_typing.core.bindings.STYLE", "pc")
 
 NONE: frozenset[str] = frozenset()
 
@@ -72,7 +82,7 @@ def test_mouse_label() -> None:
 
 
 def test_binding_label_dispatches_by_binding() -> None:
-    b = DEFAULT_BINDINGS
+    b = Bindings("right_ctrl", "x1", "ctrl+alt+shift+1", "ctrl+alt+shift+2")
     assert binding_label("ptt_key", b) == "Right Ctrl"
     assert binding_label("ptt_mouse_button", b) == "Mouse back button"
     assert binding_label("toggle_hotkey", b) == "Ctrl+Alt+Shift+1"
@@ -83,7 +93,7 @@ def test_binding_label_dispatches_by_binding() -> None:
 
 
 def test_defaults_match_config_defaults() -> None:
-    assert DEFAULT_BINDINGS == Bindings("right_ctrl", "x1", "ctrl+alt+shift+1", "ctrl+alt+shift+2")
+    assert DEFAULT_BINDINGS == Bindings(PLATFORM_PTT, "x1", "ctrl+alt+shift+1", "ctrl+alt+shift+2")
     assert bindings_from_config(Config()) == DEFAULT_BINDINGS
 
 
@@ -231,7 +241,7 @@ def test_propose_refuses_disabling_both_push_to_talk_triggers() -> None:
 
 
 def test_propose_unchanged_value_is_ok() -> None:
-    result = propose(DEFAULT_BINDINGS, "ptt_key", "right_ctrl")
+    result = propose(DEFAULT_BINDINGS, "ptt_key", PLATFORM_PTT)
     assert result.error is None and result.bindings == DEFAULT_BINDINGS
 
 

@@ -1,7 +1,9 @@
+import sys
 from pathlib import Path
 
 import pytest
 
+from voice_typing.core.keys import default_ptt_key
 from voice_typing.core.config import Config, ConfigError, load_config
 
 
@@ -14,7 +16,7 @@ def test_missing_file_returns_defaults(tmp_path: Path) -> None:
     assert cfg.device == "cuda"
     assert cfg.compute_type == "float16"
     assert cfg.toggle_hotkey == "ctrl+alt+shift+1"
-    assert cfg.ptt_key == "right_ctrl"
+    assert cfg.ptt_key == default_ptt_key(sys.platform)
     assert cfg.auto_enter is True
     assert cfg.live_preview_interval == 1.0
 
