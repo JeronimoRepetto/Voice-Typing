@@ -68,8 +68,12 @@ def test_platform_dirs_linux_layout(monkeypatch: pytest.MonkeyPatch) -> None:
     assert paths.log == Path("/home/u/.local/state/voice-typing/log/voice-typing.log")
 
 
-def test_platform_dirs_macos_layout() -> None:
+def test_platform_dirs_macos_layout(monkeypatch: pytest.MonkeyPatch) -> None:
     from platformdirs.macos import MacOS
+
+    # platformdirs' MacOS honours XDG_* overrides (CI runners set XDG_CONFIG_HOME).
+    for var in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"):
+        monkeypatch.delenv(var, raising=False)
 
     paths = resolve_paths(MacOS(APP_NAME, appauthor=False), env={})
     assert paths.config.parts[-4:] == ("Library", "Application Support", "voice-typing", "config.toml")
