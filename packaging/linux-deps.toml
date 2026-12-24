@@ -1,0 +1,37 @@
+# System packages voice-typing needs on Linux, per distro family.
+# Machine-readable for the installer (install.sh); README "Linux" explains each group.
+#
+# Groups:
+#   required  - always (microphone via PortAudio)
+#   x11       - X11 sessions: typing/keys (xdotool) and clipboard (xclip)
+#   wayland   - Wayland sessions: clipboard (wl-clipboard) and typing/keys (wtype on
+#               wlroots compositors such as Sway/Hyprland; ydotool for GNOME/KDE, needs
+#               its daemon ydotoold and access to /dev/uinput)
+#   tray      - optional: full tray menu (AppIndicator) through PyGObject, which is
+#               built from source inside the virtualenv (`uv pip install PyGObject`)
+#
+# Not listed: Tk (the uv-managed Python ships it) and the NVIDIA CUDA libraries (pip wheels).
+# Global hotkeys read /dev/input directly: the user must be in the `input` group
+# (`sudo usermod -aG input $USER`, then log out and back in); without it X11 sessions
+# fall back to the X RECORD extension.
+
+[debian]  # Debian, Ubuntu, Mint, Pop!_OS (apt)
+install = "sudo apt install"
+required = ["libportaudio2"]
+x11 = ["xdotool", "xclip"]
+wayland = ["wl-clipboard", "wtype", "ydotool"]
+tray = ["gir1.2-ayatanaappindicator3-0.1", "libgirepository-2.0-dev", "libcairo2-dev", "pkg-config", "gcc"]
+
+[fedora]  # Fedora, RHEL-likes (dnf)
+install = "sudo dnf install"
+required = ["portaudio"]
+x11 = ["xdotool", "xclip"]
+wayland = ["wl-clipboard", "wtype", "ydotool"]
+tray = ["libayatana-appindicator-gtk3", "gobject-introspection-devel", "cairo-gobject-devel", "pkgconf-pkg-config", "gcc"]
+
+[arch]  # Arch, Manjaro, EndeavourOS (pacman)
+install = "sudo pacman -S --needed"
+required = ["portaudio"]
+x11 = ["xdotool", "xclip"]
+wayland = ["wl-clipboard", "wtype", "ydotool"]
+tray = ["libayatana-appindicator", "gobject-introspection", "cairo", "pkgconf", "base-devel"]

@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lock:
+    name: uv lock --check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv lock --check
+
+  test:
+    name: tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-14]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Linux system libraries (PortAudio for sounddevice)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libportaudio2
+      # The NVIDIA CUDA wheels (~1 GB) are not needed for the unit tests; no models are downloaded.
+      - name: Install dependencies
+        shell: bash
+        run: >-
+          uv sync --locked
+          --no-install-package nvidia-cublas-cu12
+          --no-install-package nvidia-cudnn-cu12
+          --no-install-package nvidia-cuda-nvrtc-cu12
+      - name: Tests
+        shell: bash
+        run: uv run --no-sync pytest -q
+      - name: Shell installers (syntax and dry run)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          sh -n install.sh && sh -n uninstall.sh
+          sh install.sh --dry-run --yes
+      - name: PowerShell installer (dry run)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\install.ps1 -DryRun -Yes

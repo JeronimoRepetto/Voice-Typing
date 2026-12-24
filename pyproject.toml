@@ -1,0 +1,59 @@
+[project]
+name = "voice-typing"
+version = "0.1.0"
+description = "Local push-to-talk dictation (faster-whisper / mlx-whisper) for Windows, Linux and macOS"
+readme = "README.md"
+authors = [{ name = "The voice-typing contributors" }]
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.13"
+dependencies = [
+    "ctranslate2>=4.9.4,<5",
+    "faster-whisper>=1.2.1",
+    "kaldi-native-fbank>=1.24.0",
+    "numpy>=2.5.5",
+    # CUDA runtime wheels: NVIDIA ships them for Windows and Linux only (no CUDA on macOS).
+    "nvidia-cublas-cu12>=12.9.2.10; sys_platform == 'win32' or sys_platform == 'linux'",
+    "nvidia-cudnn-cu12>=9,<10; sys_platform == 'win32' or sys_platform == 'linux'",
+    "pillow>=13.0.0",
+    "platformdirs>=4",
+    "pystray>=0.19.5",
+    # macOS: Quartz event taps, CGEventPost, NSPasteboard/NSStatusItem, Accessibility checks.
+    "pyobjc-framework-ApplicationServices>=11; sys_platform == 'darwin'",
+    "pyobjc-framework-Cocoa>=11; sys_platform == 'darwin'",
+    "pyobjc-framework-Quartz>=11; sys_platform == 'darwin'",
+    # Linux: X11 RECORD hotkey fallback and tray detection (pystray's Xorg backend uses it too).
+    "python-xlib>=0.33; sys_platform == 'linux'",
+    "sounddevice>=0.5.6",
+    "tomlkit>=0.13",
+]
+
+[project.optional-dependencies]
+# Apple Silicon GPU speech engine (`uv sync --extra mlx`). Optional because it pulls PyTorch;
+# without it macOS runs faster-whisper on the CPU. mlx is capped below 0.31 so the lock keeps
+# wheels for macOS 14 Sonoma (newer mlx ships macOS 15+ wheels only; PyTorch needs 14+).
+mlx = [
+    "mlx-whisper>=0.4.3; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "mlx>=0.29,<0.31; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+[project.scripts]
+voice-typing = "voice_typing:main"
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+# uv lock must find wheels for every OS we support.
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]

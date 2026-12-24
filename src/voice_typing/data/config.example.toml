@@ -1,0 +1,149 @@
+# voice-typing configuration (example).
+#
+# On first run voice-typing copies this file to your per-user config dir:
+#   Windows  %APPDATA%\voice-typing\config.toml
+#   Linux    ~/.config/voice-typing/config.toml
+#   macOS    ~/Library/Application Support/voice-typing/config.toml
+# Edit that copy, not this file. Use `--config <path>` or the VOICE_TYPING_CONFIG environment
+# variable to load a different file. Every key is optional; missing keys use the defaults
+# shown here. Restart voice-typing after editing.
+
+# --- Speech recognition (faster-whisper / mlx-whisper) ---------------------------------------
+
+# Engine: "auto" = mlx-whisper on the Apple Silicon GPU when it is installed (`uv sync --extra
+# mlx`), else faster-whisper; "faster-whisper"; "mlx". mlx-whisper loads the mlx-community
+# version of `model` (e.g. large-v3-turbo -> mlx-community/whisper-large-v3-turbo).
+engine = "auto"
+# Model name (downloaded once to the Hugging Face cache) or a local path. "large-v3-turbo" is
+# accurate and fast on an NVIDIA GPU (~1.6 GB of VRAM in float16). "large-v3" is slightly more
+# accurate and needs ~3 GB.
+model = "large-v3-turbo"
+# Model used when CUDA is unavailable (always on macOS without mlx-whisper) and voice-typing
+# runs on the CPU. A large model is far too slow on a CPU; "small" (int8) keeps short
+# dictations responsive. "" = same as `model`.
+cpu_model = "small"
+# Spoken language: an ISO code such as "en", "es", "de", or "auto" to let Whisper detect it.
+# Setting your language is faster and more reliable than "auto" for short dictations.
+language = "auto"
+# Language of the "Only my voice" enrollment reading texts: "auto" (follows `language` when it is
+# "en" or "es", otherwise the OS UI language, otherwise English), "en" or "es". Changeable live
+# in tray -> Settings...
+enrollment_language = "auto"
+# "cuda" or "cpu". CUDA failures fall back to the CPU (with `cpu_model`) automatically.
+device = "cuda"
+compute_type = "float16"   # on the GPU
+cpu_compute_type = "int8"  # on the CPU
+
+# --- Hotkeys -------------------------------------------------------------------------------
+
+# These four bindings can also be changed live from the tray menu "Settings…", which saves them
+# here and keeps every comment.
+
+# Global hotkey that arms/disarms the tool.
+toggle_hotkey = "ctrl+alt+shift+1"
+# Global hotkey that flips "Only my voice" (same as the tray item; remembered across restarts).
+# It never starts the enrollment: without a voiceprint it only shows a notice. "" = disabled.
+# If it does not respond, another app may already own that combination: pick another one.
+voice_toggle_hotkey = "ctrl+alt+shift+2"
+# Push-to-talk key: "right_ctrl", "right_alt", "right_shift", "left_ctrl", "left_alt",
+# "left_shift", "f13".."f24", "caps_lock", "scroll_lock", "pause"; macOS also "right_cmd",
+# "right_option", ... Default (when unset): "right_ctrl" on Windows/Linux, "right_cmd" on macOS
+# (most Mac keyboards have no Right Ctrl). Remove the leading "# " to choose one.
+# ptt_key = "right_ctrl"
+# Second push-to-talk trigger: a mouse side button. "x1" = back, "x2" = forward, "none" = off.
+# While armed the button is swallowed on Windows (no browser back/forward); Linux cannot swallow
+# it, so browsers also go back: use "none" or a button your apps ignore. If your mouse software remaps
+# the side buttons to keystrokes or macros, the OS never sees them: restore their default.
+ptt_mouse_button = "x1"
+
+# --- Output --------------------------------------------------------------------------------
+
+auto_enter = true        # press Enter after pasting the transcript
+start_armed = true       # armed right after launch; false = press the toggle hotkey first
+enter_delay = 0.08       # seconds between the paste and Enter
+
+# Linux only (Windows pastes with Ctrl+V, macOS with Cmd+V). How text reaches the focused app:
+#   "auto"      type it with xdotool (X11, ASCII text) or wtype (Wayland), else paste it
+#   "type"      also let xdotool type accents and ydotool type ASCII (US keyboard layout only)
+#   "clipboard" always paste via the clipboard
+inject_mode = "auto"
+# Paste shortcut; "" = X11: ctrl+shift+v in terminals, ctrl+v elsewhere; Wayland: ctrl+shift+v.
+paste_shortcut = ""
+
+# Live partial transcript in the overlay while recording.
+live_preview = true
+live_preview_interval = 1.0
+
+# Incremental transcription: while you speak, finished pieces (cut at pauses) are transcribed
+# (and LLM-corrected, if enabled) in the background, so on release only the last few seconds
+# are left. false = transcribe the whole recording on release.
+incremental = true
+chunk_min_pause_s = 0.5  # a pause at least this long may end a piece
+chunk_max_s = 25.0       # longer stretches are cut at their best shorter pause (hard cut if none)
+commit_lag_s = 1.5       # a cut must sit at least this many seconds behind the live edge
+overlay_hide_after = 1.5 # seconds the final status ("Sent", "Cancelled", ...) stays on screen
+
+# --- Vocabulary ----------------------------------------------------------------------------
+
+# Terms Whisper should spell correctly. They become a short initial prompt: two sentences for
+# "es" and "en" ("Hello. I work with GitHub, Python ... I use ..."), a plain comma list for
+# "auto" and other languages. Add the names you dictate (your own, colleagues', products):
+# Whisper then spells them right and the LLM correction uses them inside email addresses.
+# The list is capped at ~400 characters. Empty list = no prompt.
+vocabulary = ["GitHub", "Python", "JavaScript", "TypeScript", "Docker", "Kubernetes", "Linux", "API", "JSON", "OpenAI", "ChatGPT", "Claude", "VS Code", "npm", "commit", "pull request"]
+# Optional raw prompt; when non-empty it replaces the one built from `vocabulary`.
+# initial_prompt = ""
+
+# Log each dictation's Whisper text, LLM reply and pasted text to the local log file
+# (rotated at 1 MB x 3 backups). false = counts only.
+log_transcripts = true
+
+# Post-processing fixes applied to the transcript (whole word, case-sensitive).
+[replacements]
+# "Kubernetis" = "Kubernetes"
+
+# --- Optional LLM correction ---------------------------------------------------------------
+# Post-correction of the final transcript by a local LLM through LM Studio's OpenAI-compatible
+# server: fixes misheard names, spoken email addresses ("at", "dot") and punctuation. Any error
+# or timeout pastes the raw transcript. The tray item "Correct with local LLM" overrides
+# `enabled` and is remembered in state.json.
+[llm]
+enabled = false
+# 127.0.0.1, not localhost: when the server is off, a refused connection fails faster.
+base_url = "http://127.0.0.1:1234/v1"
+model = "qwen/qwen3-4b-2507"  # LM Studio model id (`lms ls` / GET /v1/models)
+timeout_s = 5.0          # request to an already loaded model
+load_timeout_s = 60.0    # request that may wait for LM Studio to load the model (JIT)
+ttl_s = 600              # LM Studio unloads the model after 10 idle minutes (frees VRAM)
+autostart_server = true  # run `lms server start` if the server is unreachable (never loads a model)
+prewarm = true           # start loading the model when push-to-talk is pressed
+max_tokens = 512
+
+# --- Whisper model lifecycle ---------------------------------------------------------------
+# The model loads at startup, when you arm, and on a push-to-talk press while it is unloaded
+# (recording starts at once, transcription waits for the load).
+[whisper]
+idle_unload_min = 15     # unload Whisper (frees VRAM) after 15 min without dictation; 0 = never
+
+# --- GPU sharing ---------------------------------------------------------------------------
+# Optional cooperation with other local GPU tools through a lock file. While another tool holds
+# a valid lock, voice-typing pauses: it cancels a recording in progress, unloads Whisper and its
+# LM Studio model, and resumes when the lock goes away. Nothing happens if no tool writes it.
+[gpu]
+lock_path = ""           # empty = %LOCALAPPDATA%\AI-Tools\gpu-lock.json
+poll_interval_s = 2.0    # how often the lock file is read
+
+# --- "Only my voice" -----------------------------------------------------------------------
+# Transcribe only the speaker enrolled with the tray item "Enroll my voice…" (3 guided ~20 s
+# rounds). Speech windows are scored against the stored voiceprints (WeSpeaker ResNet34 speaker
+# embedding, CPU) and windows below `threshold` are dropped before Whisper. The tray item
+# "Only my voice" overrides `enabled` (remembered in state.json). Similarities are logged per
+# dictation ("speaker filter:") so you can tune the threshold.
+[speaker]
+enabled = false
+threshold = 0.6          # cosine similarity; raise it if other voices get through, lower it if your words get dropped
+min_segment_s = 0.7      # shorter windows are not checked: they follow their nearest neighbour
+max_window_s = 3.0       # longer speech is checked in windows of at most this many seconds
+merge_gap_s = 0.3        # pauses shorter than this do not split speech
+max_prints = 12          # cap; beyond it the oldest *added* print is dropped (the 3 enrollment prints stay)
+append_min_similarity = 0.3  # an added print below this vs. every stored one is refused

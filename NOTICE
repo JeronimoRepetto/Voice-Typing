@@ -1,0 +1,67 @@
+voice-typing
+Copyright (c) 2026 The voice-typing contributors
+Licensed under the MIT License (see LICENSE).
+
+This repository contains only voice-typing's own source code. It does not include
+or redistribute any machine-learning model or third-party binary: models are
+downloaded on first use from their original publishers (Hugging Face Hub), and
+Python dependencies are installed from PyPI under their own licenses.
+
+Third-party models
+------------------
+
+OpenAI Whisper models (large-v3, large-v3-turbo, small, ...)
+  Copyright (c) 2022 OpenAI. MIT License.
+  https://github.com/openai/whisper
+  Used through CTranslate2 conversions downloaded by faster-whisper from the
+  Hugging Face Hub (MIT, same as the original weights).
+
+WeSpeaker ResNet34-LM speaker embedding model ("Only my voice")
+  "wespeaker-voxceleb-resnet34-LM" by the WeSpeaker project, trained on
+  VoxCeleb2, licensed under the Creative Commons Attribution 4.0 International
+  License (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+  Source: https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM
+  Project: https://github.com/wenet-e2e/wespeaker
+  The ONNX file is downloaded unmodified on first use; voice-typing only runs
+  inference with it.
+
+Silero VAD
+  Copyright (c) Silero Team. MIT License.
+  https://github.com/snakers4/silero-vad
+  Shipped inside the faster-whisper package; used to find speech segments.
+
+Qwen language models (optional LLM correction)
+  Apache License 2.0, by the Qwen team (Alibaba Cloud).
+  https://huggingface.co/Qwen
+  Not redistributed: the user downloads a model with LM Studio and voice-typing
+  talks to LM Studio's local server. LM Studio is a separate application with
+  its own terms.
+
+Runtime dependencies (installed from PyPI, not redistributed here)
+------------------------------------------------------------------
+
+faster-whisper ........ MIT          https://github.com/SYSTRAN/faster-whisper
+CTranslate2 ........... MIT          https://github.com/OpenNMT/CTranslate2
+kaldi-native-fbank .... Apache-2.0   https://github.com/csukuangfj/kaldi-native-fbank
+onnxruntime ........... MIT          https://github.com/microsoft/onnxruntime
+huggingface_hub ....... Apache-2.0   https://github.com/huggingface/huggingface_hub
+tokenizers ............ Apache-2.0   https://github.com/huggingface/tokenizers
+PyAV (av) ............. BSD-3-Clause https://github.com/PyAV-Org/PyAV
+                        (its wheels bundle FFmpeg libraries under the LGPL)
+numpy ................. BSD-3-Clause https://numpy.org
+sounddevice ........... MIT          https://github.com/spatialaudio/python-sounddevice
+                        (its Windows/macOS wheels bundle PortAudio, MIT)
+Pillow ................ MIT-CMU      https://github.com/python-pillow/Pillow
+pystray ............... LGPL-3.0     https://github.com/moses-palmer/pystray
+                        (used unmodified as a separately installed library)
+platformdirs .......... MIT          https://github.com/tox-dev/platformdirs
+tqdm .................. MPL-2.0/MIT  https://github.com/tqdm/tqdm
+NVIDIA cuBLAS / cuDNN / NVRTC (nvidia-*-cu12 wheels)
+                        Proprietary, NVIDIA Software License Agreement;
+                        installed from PyPI on Windows for GPU inference.
+                        https://docs.nvidia.com/cuda/eula/
+
+Other transitive dependencies (PyYAML, protobuf, flatbuffers, filelock, fsspec,
+packaging, click, colorama, cffi, pycparser, six, typing_extensions, httpx2 and
+friends) are under permissive licenses (MIT, BSD, Apache-2.0, PSF). See each
+package's metadata (`uv tree`, `pip show`) for the authoritative terms.

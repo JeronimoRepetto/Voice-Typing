@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.log
+*.log.*
+.pytest_cache/
+.codegraph/
+state.json
+state.json.tmp
+voiceprint.npz
+voiceprint.tmp.npz
+models/
+# Personal settings live in the per-user config dir; the repo ships config.example.toml.
+config.toml
